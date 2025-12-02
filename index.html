@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ciclo Teleriabilitazione - Dashboard Visuale</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-color: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --border: #334155;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 450px;
+            background-color: var(--panel-color);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+
+        .header {
+            padding: 20px 25px 15px;
+            background: linear-gradient(180deg, rgba(30,41,59,1) 0%, rgba(15,23,42,1) 100%);
+            border-bottom: 1px solid var(--border);
+        }
+        .header h1 { margin: 0; font-size: 20px; font-weight: 700; color: var(--accent); }
+        .header p { margin: 5px 0 0; font-size: 14px; color: var(--text-muted); }
+
+        .image-monitor {
+            width: 100%;
+            height: 250px;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-monitor img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.4s ease-in-out;
+            opacity: 1;
+        }
+
+        .image-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, rgba(15,23,42,0.95), transparent);
+            padding: 20px 25px 10px;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            pointer-events: none;
+            border-left: 4px solid transparent;
+            transition: border-left 0.3s;
+        }
+
+        .steps-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .step-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid transparent;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0.6;
+        }
+
+        .step-card:hover { opacity: 1; background: rgba(255,255,255,0.05); }
+        .step-card.active {
+            opacity: 1;
+            background: rgba(56, 189, 248, 0.1);
+            border-color: var(--accent);
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .step-title { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; margin-bottom: 5px; }
+        .step-indicator { width: 10px; height: 10px; border-radius: 50%; background: #555; transition: background 0.3s; }
+        .step-card.active .step-indicator { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+        .step-desc { font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+
+        .controls {
+            padding: 10px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            background-color: var(--panel-color);
+        }
+
+        .controls button {
+            font-size: 12px;
+            padding: 6px 10px;
+        }
+
+        button {
+            background: var(--accent);
+            color: #0f172a;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: filter 0.2s;
+        }
+        button:hover { filter: brightness(1.1); }
+        button.secondary { background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); }
+
+        .main-view {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 70%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        svg { width: 100%; height: 100%; max-width: 1200px; }
+        .link { fill: none; stroke: #334155; stroke-width: 2; stroke-dasharray: 10; transition: stroke 0.3s; }
+        @keyframes dash { to { stroke-dashoffset: -20; } }
+        .link.active-link { stroke: var(--accent); stroke-width: 3; animation: dash 0.5s linear infinite; }
+
+        .node circle { fill: #1e293b; stroke: #334155; stroke-width: 3; transition: all 0.4s; }
+        .node text { font-family: 'Inter', sans-serif; fill: var(--text-muted); font-size: 12px; text-anchor: middle; pointer-events: none; transition: fill 0.3s; }
+        .node.active-node circle { fill: var(--accent); stroke: #fff; stroke-width: 4; transform: scale(1.2); filter: drop-shadow(0 0 15px var(--accent)); }
+        .node.active-node text { fill: #fff; font-weight: 700; font-size: 14px; transform: translateY(5px); }
+
+        /* Video finale centrato */
+        #videoContainer iframe { width: 80%; height: 450px; max-width: 800px; }
+        #videoContainer { display:none; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); }
+    </style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+    <div class="header">
+        <h1>Flusso di Teleriabilitazione</h1>
+        <p>Esplora il ciclo completo di monitoraggio e assistenza remota.</p>
+    </div>
+
+    <div class="image-monitor">
+        <img id="phaseImage" src="" alt="Fase corrente">
+        <div class="image-overlay" id="imageOverlay">Caricamento...</div>
+    </div>
+    
+    <div class="steps-container" id="stepsList"></div>
+
+    <div class="controls">
+        <button onclick="togglePlay()" id="btnPlay">Pausa</button>
+        <button class="secondary" onclick="resetFlow()">Ripristina</button>
+    </div>
+
+    <!-- Pulsante per video finale -->
+    <div style="text-align:right; margin:10px 15px 20px 0;">
+        <button id="btnVideo" style="background:#fb7185; color:#fff; padding:8px 16px; border:none; border-radius:6px; cursor:pointer; font-weight:600;">
+            Guarda Conclusione
+        </button>
+    </div>
+</div>
+
+<div class="main-view" id="mainView">
+    <svg viewBox="0 0 800 500" id="flowSvg">
+        <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="22" refY="3" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="currentColor" />
+            </marker>
+        </defs>
+
+        <path id="path-0" class="link" d="M100,250 L250,250" />
+        <path id="path-1" class="link" d="M250,250 L400,250" />
+        <path id="path-2" class="link" d="M400,250 C450,250 500,200 550,150" />
+        <path id="path-3" class="link" d="M550,150 L700,150" />
+        <path id="path-4" class="link" d="M700,150 C750,150 750,350 700,350" />
+        <path id="path-5" class="link" d="M700,350 L550,350" />
+        <path id="path-6" class="link" d="M550,350 C300,350 300,300 100,250" />
+
+        <g class="node" id="node-0" transform="translate(100,250)"><circle r="30"/><text y="50">Paziente</text><text y="5" font-size="20" fill="white">🏠</text></g>
+        <g class="node" id="node-1" transform="translate(250,250)"><circle r="30"/><text y="50">Sensori</text><text y="5" font-size="20" fill="white">⌚</text></g>
+        <g class="node" id="node-2" transform="translate(400,250)"><circle r="30"/><text y="50">Gateway</text><text y="5" font-size="20" fill="white">📱</text></g>
+        <g class="node" id="node-3" transform="translate(550,150)"><circle r="30"/><text y="-45">Cloud</text><text y="5" font-size="20" fill="white">☁️</text></g>
+        <g class="node" id="node-4" transform="translate(700,150)"><circle r="30"/><text y="-45">Medico</text><text y="5" font-size="20" fill="white">👨‍⚕️</text></g>
+        <g class="node" id="node-5" transform="translate(700,350)"><circle r="30"/><text y="50">Piano Rehab</text><text y="5" font-size="20" fill="white">📋</text></g>
+        <g class="node" id="node-6" transform="translate(550,350)"><circle r="30"/><text y="50">Feedback</text><text y="5" font-size="20" fill="white">📲</text></g>
+    </svg>
+</div>
+
+<!-- Video finale centrato e nascosto -->
+<div id="videoContainer">
+    <iframe width="100%" height="450"
+        src="https://www.youtube.com/embed/SwK-JFqKKyc"
+        frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen>
+    </iframe>
+</div>
+
+<script>
+const phases = [
+    { id:0, title:"Paziente a Domicilio", desc:"Il ciclo inizia a casa.", color:"#facc15", img:"immagini/paziente_casa.png" },
+    { id:1, title:"Acquisizione Dati (Sensori)", desc:"Sensori IoT acquisiscono parametri vitali.", color:"#38bdf8", img:"immagini/sensori.png" },
+    { id:2, title:"Edge Gateway / App", desc:"I dati passano a tablet/smartphone.", color:"#4ade80", img:"immagini/gateway.png" },
+    { id:3, title:"Cloud / Analisi", desc:"Il cloud elabora i dati e genera grafici.", color:"#f472b6", img:"immagini/cloud.png" },
+    { id:4, title:"Clinico", desc:"Il medico monitora i parametri.", color:"#a78bfa", img:"immagini/medico.png" },
+    { id:5, title:"Piano di Riabilitazione", desc:"Viene creato un piano di esercizi personalizzato.", color:"#fb923c", img:"immagini/piano.png" },
+    { id:6, title:"Feedback al Paziente", desc:"Il paziente riceve il nuovo piano via app.", color:"#22d3ee", img:"immagini/feedback.png" }
+];
+
+let currentIndex = 0;
+let isPlaying = true;
+let timer;
+const speed = 5000; // aumentato il tempo tra le fasi
+
+const stepsContainer = document.getElementById('stepsList');
+const phaseImage = document.getElementById('phaseImage');
+const imageOverlay = document.getElementById('imageOverlay');
+const root = document.documentElement;
+
+function init(){
+    stepsContainer.innerHTML='';
+    phases.forEach((phase,index)=>{
+        const card=document.createElement('div');
+        card.className='step-card';
+        card.id=`card-${index}`;
+        card.onclick=()=>manualSelect(index);
+        card.innerHTML=`
+            <div class="step-title" style="color:${phase.color}">
+                <div class="step-indicator"></div> ${phase.title}
+            </div>
+            <div class="step-desc">${phase.desc}</div>
+        `;
+        stepsContainer.appendChild(card);
+    });
+    activateStep(0);
+    startLoop();
+}
+
+function activateStep(index){
+    const phase=phases[index];
+    root.style.setProperty('--accent', phase.color);
+
+    document.querySelectorAll('.step-card').forEach(c=>c.classList.remove('active'));
+    const activeCard=document.getElementById(`card-${index}`);
+    activeCard.classList.add('active');
+    activeCard.scrollIntoView({behavior:'smooth', block:'nearest'});
+
+    phaseImage.style.opacity=0;
+    setTimeout(()=>{
+        phaseImage.src=phase.img;
+        imageOverlay.innerText=phase.title;
+        imageOverlay.style.borderLeft=`4px solid ${phase.color}`;
+        phaseImage.onerror=()=>{ phaseImage.src='https://via.placeholder.com/450x240?text=IMMAGINE+NON+TROVATA'; };
+        phaseImage.onload=()=>{ phaseImage.style.opacity=1; };
+    },300);
+
+    document.querySelectorAll('.node').forEach(n=>n.classList.remove('active-node'));
+    const activeNode=document.getElementById(`node-${index}`);
+    if(activeNode) activeNode.classList.add('active-node');
+
+    document.querySelectorAll('.link').forEach(l=>{ l.classList.remove('active-link'); l.style.stroke="#334155"; });
+    const activeLink=document.getElementById(`path-${index}`);
+    if(activeLink){ activeLink.classList.add('active-link'); activeLink.style.stroke=phase.color; }
+}
+
+function nextStep(){ currentIndex=(currentIndex+1)%phases.length; activateStep(currentIndex); }
+function startLoop(){ if(timer) clearInterval(timer); timer=setInterval(nextStep,speed); document.getElementById('btnPlay').innerText="Pausa"; isPlaying=true; }
+function stopLoop(){ clearInterval(timer); document.getElementById('btnPlay').innerText="Riprendi"; isPlaying=false; }
+function togglePlay(){ if(isPlaying) stopLoop(); else startLoop(); }
+function manualSelect(index){ stopLoop(); currentIndex=index; activateStep(currentIndex); }
+function resetFlow(){ currentIndex=0; activateStep(0); startLoop(); }
+
+init();
+
+// --- Script video finale ---
+const btnVideo = document.getElementById('btnVideo');
+const videoContainer = document.getElementById('videoContainer');
+const sidebar = document.getElementById('sidebar');
+const mainView = document.getElementById('mainView');
+
+btnVideo.addEventListener('click', ()=>{
+    // Nascondi sidebar e presentazione
+    sidebar.style.display='none';
+    mainView.style.display='none';
+    // Mostra video centrato
+    videoContainer.style.display='block';
+    videoContainer.scrollIntoView({behavior:'smooth'});
+});
+</script>
+
+</body>
+</html>
